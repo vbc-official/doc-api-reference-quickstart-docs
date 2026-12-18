@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+
+const SKILL_SPEC = {
+  "id": "402",
+  "slug": "doc-api-reference-quickstart-docs",
+  "title": "Structuring API Reference Docs, Examples, and 5-Minute Quickstarts",
+  "description": "Designs developer-friendly API reference documentation and 5-minute quickstarts covering authentication, endpoints, schemas, error codes, and multi-language request examples.",
+  "category": "Technical & Business Writing",
+  "language": "en",
+  "nd30Compliant": false,
+  "inputsRequired": [
+    {
+      "field": "API Specification",
+      "detail": "OpenAPI 3.x spec, GraphQL SDL, protobuf definitions, or route handler source files."
+    },
+    {
+      "field": "Authentication Model",
+      "detail": "Token format (Bearer JWT, API key header, OAuth2 flow), scopes, and sandbox base URL."
+    },
+    {
+      "field": "Core Use Cases",
+      "detail": "Top 3-5 integration workflows developers perform first (e.g., create resource, poll status, handle webhook)."
+    },
+    {
+      "field": "Rate Limits & Pagination",
+      "detail": "Quota headers, backoff expectations, and cursor or offset pagination contract."
+    }
+  ],
+  "workflowSteps": [
+    {
+      "stepTitle": "Define Base URLs, Versioning, and Auth Setup",
+      "actions": [
+        "Document production and sandbox base URLs, API version header or path prefix, and TLS requirements.",
+        "Write a step-by-step authentication section showing the exact header format (`Authorization: Bearer ...`) and how to test credentials with a single `curl` call."
+      ]
+    },
+    {
+      "stepTitle": "Write the 5-Minute Quickstart Guide",
+      "actions": [
+        "Select the single highest-value endpoint and walk through obtaining a key, making one write or read call, and inspecting the response.",
+        "Provide runnable examples in `curl` plus at least two primary SDK languages (e.g., JavaScript/TypeScript and Python)."
+      ]
+    },
+    {
+      "stepTitle": "Structure Endpoint Reference Entries Uniformly",
+      "actions": [
+        "For each endpoint, list HTTP method, path, summary, required scopes, path/query parameters, and request body schema with types, constraints, and defaults.",
+        "Include realistic 200/201 success response payloads alongside 400, 401, 403, 404, and 429 error examples."
+      ]
+    },
+    {
+      "stepTitle": "Document Cross-Cutting Contracts",
+      "actions": [
+        "Add dedicated sections for pagination (cursor fields, `limit`, `has_more`), idempotency keys, and rate-limit headers (`X-RateLimit-Remaining`, `Retry-After`).",
+        "If webhooks exist, document payload signing verification, retry schedule, and expected 2xx acknowledgement timeout."
+      ]
+    },
+    {
+      "stepTitle": "Validate Examples Against the Live Contract",
+      "actions": [
+        "Cross-check every field name, enum value, and data type in examples against the OpenAPI schema or backend serializer.",
+        "Verify that no real customer IDs, secrets, or production tokens appear in any sample payload."
+      ]
+    }
+  ],
+  "rules": [
+    "Three-Column Completeness: Every endpoint doc must specify (1) Inputs & Constraints, (2) Runnable Request Example, (3) Full Response & Error Schemas.",
+    "Consistency Rule: Use identical field naming, timestamp format (ISO 8601 UTC), and ID prefixes across all examples.",
+    "Zero Ambiguous Types: Always specify whether numbers are integers or floats, and whether timestamps are Unix seconds, milliseconds, or ISO 8601 strings."
+  ],
+  "pitfalls": [
+    "Leaving out authentication headers or required `Content-Type` headers in `curl` snippets.",
+    "Returning truncated `{ ... }` JSON responses that hide nested object structures developers need to parse.",
+    "Documenting happy-path 200 responses only while omitting validation error shapes and rate-limit recovery."
+  ],
+  "checklist": [
+    "5-Minute Quickstart guide with working `curl` and language-specific examples.",
+    "Standardized endpoint reference pages with parameter tables, schemas, and full request/response pairs.",
+    "Dedicated guides for Authentication, Pagination, Rate Limits, and Error Codes.",
+    "Schema and example parity check passed against source spec."
+  ]
+};
+
+function buildTemplate() {
+  const tpl = {};
+  for (const item of SKILL_SPEC.inputsRequired) {
+    tpl[item.field] = "";
+  }
+  return tpl;
+}
+
+function validateInput(payload) {
+  const present = [];
+  const missing = [];
+  for (const item of SKILL_SPEC.inputsRequired) {
+    const val = payload[item.field];
+    if (val === undefined || val === null || String(val).trim() === "") missing.push(item.field);
+    else present.push(item.field);
+  }
+  const total = SKILL_SPEC.inputsRequired.length;
+  const score = total > 0 ? Math.round((present.length / total) * 1000) / 10 : 100;
+  return { slug: SKILL_SPEC.slug, ready: missing.length === 0, readinessPercent: score, presentFields: present, missingFields: missing };
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const tplIdx = args.indexOf("--template");
+  if (tplIdx !== -1 && args[tplIdx + 1]) {
+    const target = path.resolve(args[tplIdx + 1]);
+    fs.writeFileSync(target, JSON.stringify(buildTemplate(), null, 2) + "\n", "utf8");
+    console.log("Created template:", target);
+    return;
+  }
+  const valIdx = args.indexOf("--validate");
+  if (valIdx !== -1 && args[valIdx + 1]) {
+    const result = validateInput(JSON.parse(fs.readFileSync(path.resolve(args[valIdx + 1]), "utf8")));
+    console.log(JSON.stringify(result, null, 2));
+    if (!result.ready) process.exitCode = 2;
+    return;
+  }
+  if (args.includes("--checklist")) {
+    SKILL_SPEC.checklist.forEach((item, i) => console.log(`${i + 1}. [ ] ${item}`));
+    return;
+  }
+  console.log(JSON.stringify({
+    id: SKILL_SPEC.id,
+    slug: SKILL_SPEC.slug,
+    title: SKILL_SPEC.title,
+    category: SKILL_SPEC.category,
+    requiredFields: SKILL_SPEC.inputsRequired.map((x) => x.field),
+  }, null, 2));
+}
+
+if (require.main === module) {
+  main();
+}
+
+module.exports = { SKILL_SPEC, buildTemplate, validateInput };

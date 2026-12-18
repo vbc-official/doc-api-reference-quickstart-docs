@@ -1,0 +1,17 @@
+{
+  "name": "doc-api-reference-quickstart-docs",
+  "displayName": "Structuring API Reference Docs, Examples, and 5-Minute Quickstarts (Cấu trúc tài liệu API Reference, ví dụ và Quickstart 5 phút)",
+  "version": "1.0.0",
+  "author": {
+    "name": "Vietnam Enterprise Community Development Co., Ltd. (VBC)",
+    "url": "https://github.com/vbc-official"
+  },
+  "repository": "https://github.com/vbc-official/doc-api-reference-quickstart-docs",
+  "homepage": "https://github.com/vbc-official",
+  "description": "Structuring API Reference Docs, Examples, and 5-Minute Quickstarts | Cấu trúc tài liệu API Reference, ví dụ và Quickstart 5 phút - Thiết kế tài liệu tham chiếu API thân thiện với lập",
+  "logo": "assets/icon.svg",
+  "suggestedPrompts": [
+    "Apply doc-api-reference-quickstart-docs (Cấu trúc tài liệu API Reference, ví dụ và Quickstart 5 phút) to my current task",
+    "Validate inputs and checklist for doc-api-reference-quickstart-docs"
+  ]
+}
